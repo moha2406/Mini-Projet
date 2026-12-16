@@ -1,5 +1,4 @@
-
-import { StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 type Task = {
   id: number;
@@ -23,31 +22,39 @@ const tasks: Task[] = [
 
 export default function App() {
   const total = tasks.length;
-  const done = tasks.filter(task => task.completed).length;
-  const left = total - done;
-
-  let progress = 0;
-
-  if (total !== 0) {
-    progress = Math.round((done / total) * 100);
-  }
+  const completed = tasks.filter((t) => t.completed).length;
+  const remaining = total - completed;
+  const progress = total === 0 ? 0 : (completed / total) * 100;
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>CampusPlanner</Text>
-
-      <Text style={styles.subtitle}>
-        Organise tes tâches et tes échéances
-      </Text>
+      <Text style={styles.subtitle}>Organise tes tâches et tes échéances</Text>
 
       <View style={styles.card}>
         <Text style={styles.progress}>{progress}%</Text>
         <Text style={styles.label}>Progression</Text>
-
         <Text style={styles.stats}>
-          {total} tâches · {done} terminées · {left} restantes
+          {total} tâches · {completed} terminées · {remaining} restantes
         </Text>
       </View>
+
+      <FlatList
+        style={styles.list}
+        data={tasks}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={({ item }) => (
+          <View style={styles.taskCard}>
+            <Text style={[styles.taskTitle, item.completed && styles.done]}>
+              {item.completed ? '✓ ' : '○ '}
+              {item.title}
+            </Text>
+            <Text style={styles.taskMeta}>
+              {item.module} · {item.deadline} · {item.priority}
+            </Text>
+          </View>
+        )}
+      />
     </View>
   );
 }
@@ -56,49 +63,29 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F5F7FA',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
+    paddingTop: 60,
+    paddingHorizontal: 24,
   },
-
-  title: {
-    fontSize: 34,
-    fontWeight: 'bold',
-    color: '#1F3A5F',
-  },
-
-  subtitle: {
-    fontSize: 16,
-    color: '#5A6B82',
-    marginTop: 8,
-    textAlign: 'center',
-  },
-
+  title: { fontSize: 34, fontWeight: 'bold', color: '#1F3A5F', textAlign: 'center' },
+  subtitle: { fontSize: 16, color: '#5A6B82', marginTop: 8, textAlign: 'center' },
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 24,
-    marginTop: 32,
+    marginTop: 24,
     alignItems: 'center',
-    width: '100%',
-    maxWidth: 400,
   },
-
-  progress: {
-    fontSize: 44,
-    fontWeight: 'bold',
-    color: '#2563EB',
+  progress: { fontSize: 44, fontWeight: 'bold', color: '#2563EB' },
+  label: { fontSize: 15, color: '#5A6B82', marginTop: 4 },
+  stats: { fontSize: 15, color: '#1F3A5F', marginTop: 12 },
+  list: { marginTop: 20 },
+  taskCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
   },
-
-  label: {
-    fontSize: 15,
-    color: '#5A6B82',
-    marginTop: 4,
-  },
-
-  stats: {
-    fontSize: 15,
-    color: '#1F3A5F',
-    marginTop: 12,
-  },
+  taskTitle: { fontSize: 17, fontWeight: '600', color: '#1F3A5F' },
+  done: { textDecorationLine: 'line-through', color: '#94A3B8' },
+  taskMeta: { fontSize: 14, color: '#5A6B82', marginTop: 4 },
 });
