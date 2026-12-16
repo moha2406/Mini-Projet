@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "android": {
+      "package": "ma.fsa.campusplanner"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "name": "CampusPlanner",
+    "orientation": "portrait",
+    "plugins": [
+      "expo-router"
+    ],
+    "scheme": "campusplanner",
+    "slug": "campusplanner",
+    "userInterfaceStyle": "light",
+    "version": "1.0.0",
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
