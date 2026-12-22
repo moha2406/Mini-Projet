@@ -1,110 +1,163 @@
-
 const express = require('express');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
-
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(204);
+  }
+  next();
+});
+function dateFromToday(days) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 let nextId = 9;
-
 let tasks = [
   {
     id: 1,
     title: 'Revise React Native',
     category: 'Mobile Development',
-    deadline: '2026-12-12',
+    deadline: dateFromToday(0),
     priority: 'medium',
-    completed: false
+    completed: false,
   },
   {
     id: 2,
     title: 'DevOps report',
     category: 'DevOps',
-    deadline: '2026-12-09',
+    deadline: dateFromToday(-3),
     priority: 'high',
-    completed: false
+    completed: false,
   },
   {
     id: 3,
     title: 'JavaScript exercises',
     category: 'Web Development',
-    deadline: '2026-12-08',
+    deadline: dateFromToday(-4),
     priority: 'medium',
-    completed: true
+    completed: true,
   },
   {
     id: 4,
     title: 'Prepare Networks exam',
     category: 'Networks',
-    deadline: '2026-12-14',
+    deadline: dateFromToday(2),
     priority: 'high',
-    completed: false
+    completed: false,
   },
   {
     id: 5,
     title: 'Machine Learning project',
     category: 'Machine Learning',
-    deadline: '2026-12-16',
+    deadline: dateFromToday(4),
     priority: 'medium',
-    completed: false
+    completed: false,
   },
   {
     id: 6,
     title: 'SQL assignment',
     category: 'Databases',
-    deadline: '2026-12-05',
+    deadline: dateFromToday(-7),
     priority: 'low',
-    completed: true
+    completed: true,
   },
   {
     id: 7,
     title: 'English presentation',
     category: 'English',
-    deadline: '2026-12-18',
+    deadline: dateFromToday(6),
     priority: 'low',
-    completed: false
+    completed: false,
   },
   {
     id: 8,
     title: 'Algorithms revision',
     category: 'Algorithms',
-    deadline: '2026-12-06',
+    deadline: dateFromToday(-6),
     priority: 'high',
-    completed: true
-  }
+    completed: true,
+  },
 ];
+const PRIORITIES = ['low', 'medium', 'high'];
+function isValidDate(value) {
+  if (typeof value !== 'string') return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
 
-app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
-  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Content-Type');
-
-  if (req.method === 'OPTIONS') {
-    return res.sendStatus(204);
+function validateTask(body, { partial = false } = {}) {
+  if (!body || typeof body !== 'object') {
+    return 'Request body must be a JSON object.';
   }
 
-  next();
-});
+  const checkRequiredText = (field, label) => {
+    if (body[field] === undefined) {
+      return partial ? null : `${label} is required.`;
+    }
+    if (typeof body[field] !== 'string' || body[field].trim() === '') {
+      return `${label} is required.`;
+    }
+    return null;
+  };
 
-const validateTask = (data) => {
-  const { title, category, deadline, priority } = data;
+  let error = checkRequiredText('title', 'Title');
+  if (error) return error;
 
-  if (
-    typeof title !== 'string' || !title.trim() ||
-    typeof category !== 'string' || !category.trim() ||
-    typeof deadline !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(deadline) ||
-    !['low', 'medium', 'high'].includes(priority)
-  ) {
-    return false;
+  error = checkRequiredText('category', 'Category');
+  if (error) return error;
+
+  if (body.deadline === undefined) {
+    if (!partial) return 'Deadline is required.';
+  } else if (!isValidDate(body.deadline)) {
+    return 'Deadline must be a valid date (YYYY-MM-DD).';
   }
 
-  return true;
-};
+  if (body.priority === undefined) {
+    if (!partial) return 'Priority is required.';
+  } else if (!PRIORITIES.includes(body.priority)) {
+    return 'Priority must be "low", "medium" or "high".';
+  }
 
+  if (body.completed !== undefined && typeof body.completed !== 'boolean') {
+    return 'Completed must be a boolean.';
+  }
+
+  return null;
+}
+
+function findTask(id) {
+  return tasks.find((task) => task.id === Number(id));
+}
 app.get('/', (req, res) => {
   res.json({
-    message: 'CampusPlanner API is running'
+    name: 'CampusPlanner API',
+    endpoints: [
+      'GET /tasks',
+      'GET /tasks/:id',
+      'POST /tasks',
+      'PUT /tasks/:id',
+      'PATCH /tasks/:id',
+      'DELETE /tasks/:id',
+    ],
   });
 });
 
@@ -113,154 +166,84 @@ app.get('/tasks', (req, res) => {
 });
 
 app.get('/tasks/:id', (req, res) => {
-  const id = Number(req.params.id);
-
-  if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({
-      message: 'Invalid task ID'
-    });
-  }
-
-  const task = tasks.find(task => task.id === id);
-
+  const task = findTask(req.params.id);
   if (!task) {
-    return res.status(404).json({
-      message: 'Task not found'
-    });
+    return res.status(404).json({ error: 'Task not found.' });
   }
-
   res.json(task);
 });
 
 app.post('/tasks', (req, res) => {
-  if (!validateTask(req.body)) {
-    return res.status(400).json({
-      message: 'Invalid task data'
-    });
+  const error = validateTask(req.body);
+  if (error) {
+    return res.status(400).json({ error });
   }
-
-  const newTask = {
+  const task = {
     id: nextId++,
     title: req.body.title.trim(),
     category: req.body.category.trim(),
     deadline: req.body.deadline,
     priority: req.body.priority,
-    completed: false
+    completed: req.body.completed === true,
   };
-
-  tasks.push(newTask);
-
-  res.status(201).json(newTask);
+  tasks.push(task);
+  res.status(201).json(task);
 });
 
 app.put('/tasks/:id', (req, res) => {
-  const id = Number(req.params.id);
-  const taskIndex = tasks.findIndex(task => task.id === id);
-
-  if (taskIndex === -1) {
-    return res.status(404).json({
-      message: 'Task not found'
-    });
+  const task = findTask(req.params.id);
+  if (!task) {
+    return res.status(404).json({ error: 'Task not found.' });
   }
-
-  if (
-    !validateTask(req.body) ||
-    typeof req.body.completed !== 'boolean'
-  ) {
-    return res.status(400).json({
-      message: 'Invalid task data'
-    });
+  const error = validateTask(req.body);
+  if (error) {
+    return res.status(400).json({ error });
   }
-
-  tasks[taskIndex] = {
-    id,
-    title: req.body.title.trim(),
-    category: req.body.category.trim(),
-    deadline: req.body.deadline,
-    priority: req.body.priority,
-    completed: req.body.completed
-  };
-
-  res.json(tasks[taskIndex]);
+  task.title = req.body.title.trim();
+  task.category = req.body.category.trim();
+  task.deadline = req.body.deadline;
+  task.priority = req.body.priority;
+  task.completed = req.body.completed === true;
+  res.json(task);
 });
 
 app.patch('/tasks/:id', (req, res) => {
-  const id = Number(req.params.id);
-  const task = tasks.find(task => task.id === id);
-
+  const task = findTask(req.params.id);
   if (!task) {
-    return res.status(404).json({
-      message: 'Task not found'
-    });
+    return res.status(404).json({ error: 'Task not found.' });
   }
-
-  const allowedFields = ['title', 'category', 'deadline', 'priority', 'completed'];
-  const fields = Object.keys(req.body);
-
-  if (
-    fields.length === 0 ||
-    fields.some(field => !allowedFields.includes(field))
-  ) {
-    return res.status(400).json({
-      message: 'Invalid task data'
-    });
+  const error = validateTask(req.body, { partial: true });
+  if (error) {
+    return res.status(400).json({ error });
   }
-
-  const updatedTask = {
-    ...task,
-    ...req.body
-  };
-
-  if (
-    (updatedTask.title !== undefined &&
-      (typeof updatedTask.title !== 'string' || !updatedTask.title.trim())) ||
-    (updatedTask.category !== undefined &&
-      (typeof updatedTask.category !== 'string' || !updatedTask.category.trim())) ||
-    (updatedTask.deadline !== undefined &&
-      (typeof updatedTask.deadline !== 'string' ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(updatedTask.deadline))) ||
-    (updatedTask.priority !== undefined &&
-      !['low', 'medium', 'high'].includes(updatedTask.priority)) ||
-    (updatedTask.completed !== undefined &&
-      typeof updatedTask.completed !== 'boolean')
-  ) {
-    return res.status(400).json({
-      message: 'Invalid task data'
-    });
-  }
-
-  Object.assign(task, req.body);
-
-  if (task.title) task.title = task.title.trim();
-  if (task.category) task.category = task.category.trim();
-
+  if (req.body.title !== undefined) task.title = req.body.title.trim();
+  if (req.body.category !== undefined) task.category = req.body.category.trim();
+  if (req.body.deadline !== undefined) task.deadline = req.body.deadline;
+  if (req.body.priority !== undefined) task.priority = req.body.priority;
+  if (req.body.completed !== undefined) task.completed = req.body.completed;
   res.json(task);
 });
 
 app.delete('/tasks/:id', (req, res) => {
-  const id = Number(req.params.id);
-  const taskIndex = tasks.findIndex(task => task.id === id);
-
-  if (taskIndex === -1) {
-    return res.status(404).json({
-      message: 'Task not found'
-    });
+  const index = tasks.findIndex((task) => task.id === Number(req.params.id));
+  if (index === -1) {
+    return res.status(404).json({ error: 'Task not found.' });
   }
-
-  const deletedTask = tasks.splice(taskIndex, 1);
-
-  res.json({
-    message: 'Task deleted successfully',
-    task: deletedTask[0]
-  });
+  const [removed] = tasks.splice(index, 1);
+  res.json({ message: 'Task deleted.', task: removed });
+});
+app.use((req, res) => {
+  res.status(404).json({ error: 'Route not found.' });
 });
 
-app.use((req, res) => {
-  res.status(404).json({
-    message: 'Route not found'
-  });
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON body.' });
+  }
+  next(err);
 });
 
 app.listen(PORT, () => {
-  console.log(`CampusPlanner API running on http://localhost:${PORT}`);
+  console.log(`CampusPlanner API listening on http://localhost:${PORT}`);
+  console.log('Try: GET http://localhost:' + PORT + '/tasks');
 });
