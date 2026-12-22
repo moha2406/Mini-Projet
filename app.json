@@ -1,26 +1,22 @@
 {
   "expo": {
-    "name": "CampusPlanner",
-    "slug": "campusplanner",
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#1F3A5F"
+    "android": {
+      "package": "ma.fsa.campusplanner"
     },
     "ios": {
       "supportsTablet": true
     },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#1F3A5F"
-      }
-    },
+    "name": "CampusPlanner",
+    "orientation": "portrait",
+    "plugins": [
+      "expo-router"
+    ],
+    "scheme": "campusplanner",
+    "slug": "campusplanner",
+    "userInterfaceStyle": "light",
+    "version": "1.0.0",
     "web": {
-      "favicon": "./assets/favicon.png"
+      "bundler": "metro"
     }
   }
 }
