@@ -6,6 +6,7 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*');
+  
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   res.header('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') {
@@ -17,9 +18,10 @@ function dateFromToday(days) {
   const date = new Date();
   date.setDate(date.getDate() + days);
   const year = date.getFullYear();
+  
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return {year}-{month}-{day};
 }
 let nextId = 9;
 let tasks = [
@@ -98,8 +100,8 @@ function isValidDate(value) {
   const day = Number(match[3]);
   const date = new Date(Date.UTC(year, month - 1, day));
   return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
+    date.getUTCFullYear() === year 
+    date.getUTCMonth() === month - 1 
     date.getUTCDate() === day
   );
 }
